@@ -1,15 +1,18 @@
 import { env } from "cloudflare:workers";
+import { and, desc, eq } from "drizzle-orm";
 import { betterAuth } from "better-auth";
 import { APIError } from "better-auth/api";
 import { captcha } from "better-auth/plugins";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { tanstackStartCookies } from "better-auth/tanstack-start";
 import { isDisposableEmailDomain } from "@/server/auth/disposable-email";
+import { db } from "@/db";
 import * as d1Schema from "@/db/d1/schema";
 import { d1Db } from "@/db/d1/client";
 import { pgDb } from "@/db/pg/client";
 import * as pgSchema from "@/db/pg/schema";
 import { getDatabaseProvider } from "@/db/provider";
+import { account as accountTable } from "@/db/schema";
 import { z } from "zod";
 import { isHostedAuthMode } from "@/lib/auth-mode";
 import { createApiKeyPlugin } from "@/lib/auth-api-key";
@@ -292,4 +295,42 @@ export function getAuth() {
   authInstance = createAuth();
 
   return authInstance;
+}
+
+/**
+ * Resolve a user's stored OAuth grant by `(userId, providerId[, providerAccountId])`
+ * to its Better Auth `account.id` row primary key and mint/refresh an access token.
+ *
+ * Better Auth 1.7's `getAccessToken` selects strictly by Better Auth row `id`
+ * (`body.accountId`) rather than `(providerId, providerAccountId)`.
+ */
+export async function getProviderAccessToken(opts: {
+  userId: string;
+  providerId: string;
+  providerAccountId?: string;
+}): Promise<{ accessToken?: string } | undefined> {
+  const conditions = [
+    eq(accountTable.userId, opts.userId),
+    eq(accountTable.providerId, opts.providerId),
+  ];
+  if (opts.providerAccountId) {
+    conditions.push(eq(accountTable.accountId, opts.providerAccountId));
+  }
+  const [grant] = await db
+    .select({ id: accountTable.id })
+    .from(accountTable)
+    .where(and(...conditions))
+    .orderBy(desc(accountTable.updatedAt))
+    .limit(1);
+
+  if (!grant) {
+    return undefined;
+  }
+
+  return getAuth().api.getAccessToken({
+    body: {
+      userId: opts.userId,
+      accountId: grant.id,
+    },
+  });
 }

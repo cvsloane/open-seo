@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/auth", () => ({
-  getAuth: () => ({ api: { getAccessToken: mocks.getAccessToken } }),
+  getProviderAccessToken: mocks.getAccessToken,
 }));
 
 function jsonResponse(body: unknown, status = 200) {
@@ -49,11 +49,9 @@ describe("gscClient", () => {
     }).listSites();
 
     expect(mocks.getAccessToken).toHaveBeenCalledWith({
-      body: {
-        providerId: "google-search-console",
-        userId: "u1",
-        accountId: "google-sub-a",
-      },
+      providerId: "google-search-console",
+      userId: "u1",
+      providerAccountId: "google-sub-a",
     });
   });
 
@@ -64,7 +62,8 @@ describe("gscClient", () => {
     await createGscClient({ userId: "u1" }).listSites();
 
     expect(mocks.getAccessToken).toHaveBeenCalledWith({
-      body: { providerId: "google-search-console", userId: "u1" },
+      providerId: "google-search-console",
+      userId: "u1",
     });
   });
 
