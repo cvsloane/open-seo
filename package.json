@@ -150,7 +150,7 @@
     "typescript": "^5.9.3",
     "vite": "^7.3.6",
     "vite-tsconfig-paths": "^5.1.4",
-    "vitest": "^3.2.6",
+    "vitest": "4.1.10",
     "wrangler": "^4.105.0"
   },
   "pnpm": {
@@ -161,7 +161,9 @@
       "shell-quote": "1.11.0",
       "@tanstack/react-router": "1.170.42",
       "@tanstack/router-core": "1.171.39",
-      "@tanstack/start-client-core": "1.170.39"
+      "@tanstack/start-client-core": "1.170.39",
+      "cross-spawn": "7.1.0",
+      "tinypool": "2.1.2"
     }
   }
 }
