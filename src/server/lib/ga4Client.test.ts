@@ -13,7 +13,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/auth", () => ({
-  getAuth: () => ({ api: { getAccessToken: mocks.getAccessToken } }),
+  getProviderAccessToken: mocks.getAccessToken,
 }));
 
 function jsonResponse(body: unknown, status = 200) {
@@ -81,11 +81,9 @@ describe("ga4Client admin API", () => {
       },
     ]);
     expect(mocks.getAccessToken).toHaveBeenCalledWith({
-      body: {
-        providerId: "google-analytics",
-        userId: "u1",
-        accountId: "google-sub-a",
-      },
+      providerId: "google-analytics",
+      userId: "u1",
+      providerAccountId: "google-sub-a",
     });
     const secondUrl = mocks.fetch.mock.calls[1]?.[0];
     const secondUrlText =
@@ -285,11 +283,9 @@ describe("ga4Client data API", () => {
 
     expect(result.rowCount).toBe(1);
     expect(mocks.getAccessToken).toHaveBeenCalledWith({
-      body: {
-        providerId: "google-analytics",
-        userId: "user_1",
-        accountId: "account_1",
-      },
+      providerId: "google-analytics",
+      userId: "user_1",
+      providerAccountId: "account_1",
     });
     expect(mocks.fetch).toHaveBeenCalledWith(
       "https://analyticsdata.googleapis.com/v1beta/properties/123:runReport",
